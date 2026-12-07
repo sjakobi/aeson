@@ -70,6 +70,7 @@ import Regression.Issue1138
 import Regression.Issue1198
 import UnitTests.OmitNothingFieldsNote
 import UnitTests.FromJSONKey
+import UnitTests.Generically
 import UnitTests.Hashable
 import UnitTests.KeyMapInsertWith
 import UnitTests.MonadFix
@@ -564,6 +565,7 @@ tests = testGroup "unit" [
       testCase "goodProducer" goodProducer
     ]
   , utcTimeTests
+  , genericallyTests
   , testGroup "formatError" [
       testCase "example 1" formatErrorExample
     ]

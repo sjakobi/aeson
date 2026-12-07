@@ -186,6 +186,7 @@ test-suite aeson-tests
     Types
     UnitTests
     UnitTests.FromJSONKey
+    UnitTests.Generically
     UnitTests.Hashable
     UnitTests.KeyMapInsertWith
     UnitTests.MonadFix

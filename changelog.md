@@ -1,5 +1,15 @@
 For the latest version of this document, please see [https://github.com/haskell/aeson/blob/master/changelog.md](https://github.com/haskell/aeson/blob/master/changelog.md).
 
+### Upcoming
+
+* Instances derived via `Generically` and `Generically1` compile much faster
+  with optimisation, and to less code: about ten times faster and a third of
+  the code for a record with 12 fields.
+  See [#1053](https://github.com/haskell/aeson/issues/1053).
+
+* Document how to define a newtype like `Generically` for use with
+  `DerivingVia`, and the list methods of `ToJSON` and `FromJSON`.
+
 ### 2.3.3.0 - 2026-11-23
 
 * Parse `Version` in linear time. Previously, `parseJSON` and `fromJSONKey`

@@ -393,6 +393,12 @@ class FromJSON a where
     default parseJSON :: (Generic a, GFromJSON Zero (Rep a)) => Value -> Parser a
     parseJSON = genericParseJSON defaultOptions
 
+    -- | Parse a list. The instance for lists uses this method, which lets
+    -- a 'String' be parsed from a JSON string. The default parses a JSON
+    -- array of the elements.
+    --
+    -- A newtype for use with @DerivingVia@ should define this method: see
+    -- "Data.Aeson#derivingvia".
     parseJSONList :: Value -> Parser [a]
     parseJSONList = withArray "[]" $ \a ->
           zipWithM (parseIndexedJSON parseJSON) [0..]
@@ -410,6 +416,14 @@ class FromJSON a where
 -- | @since 2.1.0.0
 instance (Generic a, GFromJSON Zero (Rep a)) => FromJSON (Generically a) where
     parseJSON = coerce (genericParseJSON defaultOptions :: Value -> Parser a)
+
+    -- See Note [List methods of Generically instances] in
+    -- Data.Aeson.Types.ToJSON
+    parseJSONList = withArray "[]" $ \a ->
+          zipWithM (parseIndexedJSON parseJSON) [0..]
+        . V.toList
+        $ a
+    {-# INLINE parseJSONList #-}
 
 -------------------------------------------------------------------------------
 --  Classes and types for map keys
@@ -631,6 +645,11 @@ class FromJSON1 f where
 instance (Generic1 f, GFromJSON One (Rep1 f)) => FromJSON1 (Generically1 f) where
     liftParseJSON :: forall a. Maybe a -> (Value -> Parser a) -> (Value -> Parser [a]) -> Value -> Parser (Generically1 f a)
     liftParseJSON = coerce (genericLiftParseJSON defaultOptions :: Maybe a -> (Value -> Parser a) -> (Value -> Parser [a]) -> Value -> Parser (f a))
+
+    -- See Note [List methods of Generically instances] in
+    -- Data.Aeson.Types.ToJSON
+    liftParseJSONList = \o f g -> listParser (liftParseJSON o f g)
+    {-# INLINE liftParseJSONList #-}
 
 -- | Lift the standard 'parseJSON' function through the type constructor.
 parseJSON1 :: (FromJSON1 f, FromJSON a) => Value -> Parser (f a)

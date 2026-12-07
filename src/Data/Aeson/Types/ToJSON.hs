@@ -316,9 +316,17 @@ class ToJSON a where
     toEncoding :: a -> Encoding
     toEncoding = E.value . toJSON
 
+    -- | Convert a list to JSON. The instance for lists uses this method,
+    -- which lets a 'String' be a JSON string. The default is a JSON array of
+    -- the elements.
+    --
+    -- A newtype for use with @DerivingVia@ should define this method: see
+    -- "Data.Aeson#derivingvia".
     toJSONList :: [a] -> Value
     toJSONList = listValue toJSON
 
+    -- | Encode a list as JSON. This is to 'toEncoding' what 'toJSONList' is
+    -- to 'toJSON'.
     toEncodingList :: [a] -> Encoding
     toEncodingList = listEncoding toEncoding
 
@@ -334,6 +342,36 @@ class ToJSON a where
 instance (Generic a, GToJSON' Value Zero (Rep a), GToJSON' Encoding Zero (Rep a)) => ToJSON (Generically a) where
     toJSON     = coerce (genericToJSON     defaultOptions :: a -> Value)
     toEncoding = coerce (genericToEncoding defaultOptions :: a -> Encoding)
+
+    -- See Note [List methods of Generically instances]
+    toJSONList = listValue toJSON
+    {-# INLINE toJSONList #-}
+    toEncodingList = listEncoding toEncoding
+    {-# INLINE toEncodingList #-}
+
+{-
+Note [List methods of Generically instances]
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The instances for Generically and Generically1 define the list methods
+(toJSONList, liftParseJSONList etc.), although the definitions are those of
+the class defaults.
+
+An instance that is derived via Generically T coerces the methods of the
+instance for Generically T. Only a method that inlines there is fused with
+defaultOptions and the Rep of T. Any other method is called with the
+dictionary for Rep T. To build that dictionary GHC specialises the generic
+code, which is INLINE throughout, at Rep T but for unknown Options: that is
+one copy of T's codec for every branch on an option. With the list methods
+out of line, the instances for a record of 12 fields take ten times as long
+to compile and are three times as large (#1053).
+
+A method that is left to its class default does not inline, and GHC rejects
+a pragma for a method that the instance does not define.
+
+The definitions must not bind arguments on the left of the `=`: the derived
+instance does not apply the method, and GHC only inlines an INLINE function
+that is applied to all the arguments on its left-hand side (GHC #28274).
+-}
 
 -------------------------------------------------------------------------------
 -- Object key-value pairs
@@ -677,6 +715,12 @@ instance (Generic1 f, GToJSON' Value One (Rep1 f), GToJSON' Encoding One (Rep1 f
 
     liftToEncoding :: forall a. (a -> Bool) -> (a -> Encoding) -> ([a] -> Encoding) -> Generically1 f a -> Encoding
     liftToEncoding = coerce (genericLiftToEncoding defaultOptions :: (a -> Bool) -> (a -> Encoding) -> ([a] -> Encoding) -> f a -> Encoding)
+
+    -- See Note [List methods of Generically instances]
+    liftToJSONList = \o f g -> listValue (liftToJSON o f g)
+    {-# INLINE liftToJSONList #-}
+    liftToEncodingList = \o f g -> listEncoding (liftToEncoding o f g)
+    {-# INLINE liftToEncodingList #-}
 
 -- | Lift the standard 'toJSON' function through the type constructor.
 toJSON1 :: (ToJSON1 f, ToJSON a) => f a -> Value
