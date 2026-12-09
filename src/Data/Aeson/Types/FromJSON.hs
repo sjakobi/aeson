@@ -668,7 +668,7 @@ instance (Generic1 f, GFromJSON One (Rep1 f)) => FromJSON1 (Generically1 f) wher
 --
 -- @since 2.3.4.0
 defaultLiftParseJSONList :: FromJSON1 f => Maybe a -> (Value -> Parser a) -> (Value -> Parser [a]) -> Value -> Parser [f a]
-defaultLiftParseJSONList o f g = listParser (liftParseJSON o f g)
+defaultLiftParseJSONList = \o f g -> listParser (liftParseJSON o f g)
 {-# INLINE defaultLiftParseJSONList #-}
 
 -- | Lift the standard 'parseJSON' function through the type constructor.
@@ -730,7 +730,7 @@ defaultLiftParseJSONList2
     -> (Value -> Parser b)
     -> (Value -> Parser [b])
     -> Value -> Parser [f a b]
-defaultLiftParseJSONList2 oa fa ga ob fb gb = withArray "[]" $ \vals ->
+defaultLiftParseJSONList2 = \oa fa ga ob fb gb -> withArray "[]" $ \vals ->
         fmap V.toList (V.mapM (liftParseJSON2 oa fa ga ob fb gb) vals)
 {-# INLINE defaultLiftParseJSONList2 #-}
 

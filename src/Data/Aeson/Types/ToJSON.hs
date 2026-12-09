@@ -732,7 +732,7 @@ instance (Generic1 f, GToJSON' Value One (Rep1 f), GToJSON' Encoding One (Rep1 f
 --
 -- @since 2.3.4.0
 defaultLiftToJSONList :: ToJSON1 f => (a -> Bool) -> (a -> Value) -> ([a] -> Value) -> [f a] -> Value
-defaultLiftToJSONList o f g = listValue (liftToJSON o f g)
+defaultLiftToJSONList = \o f g -> listValue (liftToJSON o f g)
 {-# INLINE defaultLiftToJSONList #-}
 
 -- | Default definition of 'liftToEncodingList'
@@ -743,7 +743,7 @@ defaultLiftToJSONList o f g = listValue (liftToJSON o f g)
 --
 -- @since 2.3.4.0
 defaultLiftToEncodingList :: ToJSON1 f => (a -> Bool) -> (a -> Encoding) -> ([a] -> Encoding) -> [f a] -> Encoding
-defaultLiftToEncodingList o f g = listEncoding (liftToEncoding o f g)
+defaultLiftToEncodingList = \o f g -> listEncoding (liftToEncoding o f g)
 {-# INLINE defaultLiftToEncodingList #-}
 
 -- | Lift the standard 'toJSON' function through the type constructor.
@@ -797,14 +797,14 @@ omitField2 = liftOmitField2 omitField omitField
 --
 -- @since 2.3.4.0
 defaultLiftToJSONList2 :: ToJSON2 f => (a -> Bool) -> (a -> Value) -> ([a] -> Value) -> (b -> Bool) -> (b -> Value) -> ([b] -> Value) -> [f a b] -> Value
-defaultLiftToJSONList2 oa fa ga ob fb gb = listValue (liftToJSON2 oa fa ga ob fb gb)
+defaultLiftToJSONList2 = \oa fa ga ob fb gb -> listValue (liftToJSON2 oa fa ga ob fb gb)
 {-# INLINE defaultLiftToJSONList2 #-}
 
 -- | Default definition of 'liftToEncodingList2'
 --
 -- @since 2.3.4.0
 defaultLiftToEncodingList2 :: ToJSON2 f => (a -> Bool) -> (a -> Encoding) -> ([a] -> Encoding) -> (b -> Bool) -> (b -> Encoding) -> ([b] -> Encoding) -> [f a b] -> Encoding
-defaultLiftToEncodingList2 oa fa ga ob fb gb = listEncoding (liftToEncoding2 oa fa ga ob fb gb)
+defaultLiftToEncodingList2 = \oa fa ga ob fb gb -> listEncoding (liftToEncoding2 oa fa ga ob fb gb)
 {-# INLINE defaultLiftToEncodingList2 #-}
 
 -------------------------------------------------------------------------------
