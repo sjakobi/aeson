@@ -1,3 +1,4 @@
+{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DefaultSignatures #-}
@@ -433,13 +434,43 @@ of the branches for the different possible options.
 --
 -- @since 2.3.4.0
 defaultParseJSONList :: FromJSON a => Value -> Parser [a]
-defaultParseJSONList = withArray "[]" $ zipWithM (parseIndexedJSON parseJSON) [0..] . V.toList
+defaultParseJSONList = parseListWith parseJSON
 {-# INLINE defaultParseJSONList #-}
+
+-- | The loop of 'defaultParseJSONList'.
+-- See Note [Shared loops of the default list methods].
+parseListWith :: (Value -> Parser a) -> Value -> Parser [a]
+parseListWith p = withArray "[]" $ go 0 . V.toList
+  where
+    -- not zipWithM over [0..]: with p unknown it does not fuse
+    go !i (v : vs) = (:) <$> parseIndexedJSON p i v <*> go (i + 1) vs
+    go _ [] = pure []
+{-# NOINLINE parseListWith #-}
 
 -- | 'parseJSONList' with its loop inlined into the instance.
 inlineParseJSONList :: FromJSON a => Value -> Parser [a]
 inlineParseJSONList = withArray "[]" $ zipWithM (parseIndexedJSON parseJSON) [0..] . V.toList
 {-# INLINE inlineParseJSONList #-}
+
+{- Note [Shared loops of the default list methods]
+
+The default of a list method is one call of a function that is not inlined:
+'defaultParseJSONList' calls 'parseListWith', and likewise in
+"Data.Aeson.Types.ToJSON". An instance that leaves a list method to its
+default then has
+
+    $cparseJSONList = parseListWith $cparseJSON
+
+Were the loop inlined, every instance would get a copy specialised to its
+type, which GHC has to optimise in every module that defines instances.
+
+The price is an unknown call of the element's method per element. That
+matters when the method is cheap and gains from being inlined into the
+loop, as the encoders of numbers and text do. Such an instance names
+'inlineParseJSONList' and 'inlineToEncodingList'; the instances in this
+package all do. 'toJSONList' has no such variant: its loop does not gain
+from knowing the element's 'toJSON'.
+-}
 
 -------------------------------------------------------------------------------
 --  Classes and types for map keys

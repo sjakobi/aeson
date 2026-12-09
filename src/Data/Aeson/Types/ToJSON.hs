@@ -361,8 +361,15 @@ instance (Generic a, GToJSON' Value Zero (Rep a), GToJSON' Encoding Zero (Rep a)
 --
 -- @since 2.3.4.0
 defaultToJSONList :: ToJSON a => [a] -> Value
-defaultToJSONList = listValue toJSON
+defaultToJSONList = toJSONListWith toJSON
 {-# INLINE defaultToJSONList #-}
+
+-- | The loop of 'defaultToJSONList'.
+-- See Note [Shared loops of the default list methods] in
+-- "Data.Aeson.Types.FromJSON".
+toJSONListWith :: (a -> Value) -> [a] -> Value
+toJSONListWith f = listValue f
+{-# NOINLINE toJSONListWith #-}
 
 -- | Default definition of 'toEncodingList'
 --
@@ -372,8 +379,15 @@ defaultToJSONList = listValue toJSON
 --
 -- @since 2.3.4.0
 defaultToEncodingList :: ToJSON a => [a] -> Encoding
-defaultToEncodingList = listEncoding toEncoding
+defaultToEncodingList = toEncodingListWith toEncoding
 {-# INLINE defaultToEncodingList #-}
+
+-- | The loop of 'defaultToEncodingList'.
+-- See Note [Shared loops of the default list methods] in
+-- "Data.Aeson.Types.FromJSON".
+toEncodingListWith :: (a -> Encoding) -> [a] -> Encoding
+toEncodingListWith f = listEncoding f
+{-# NOINLINE toEncodingListWith #-}
 
 -- | 'toEncodingList' with its loop inlined into the instance.
 inlineToEncodingList :: ToJSON a => [a] -> Encoding
